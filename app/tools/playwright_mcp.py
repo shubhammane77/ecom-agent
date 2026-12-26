@@ -95,10 +95,7 @@ def _strip_iframe_children(lines: list[str]) -> list[str]:
                 continue
             skip_indent = None
         if stripped.startswith("- iframe"):
-            out.append(
-                ln.rstrip(":")
-                + "  # opaque cross-origin iframe — use browser_take_screenshot + browser_mouse_click_xy"
-            )
+            out.append(ln.rstrip(":") + "  # opaque cross-origin iframe")
             skip_indent = indent
             continue
         out.append(ln)
@@ -130,7 +127,9 @@ def inline_mcp_snapshots(output: str, base_dir: Path = PROJECT_ROOT, strip_ifram
 def _extract_typed_values(tool_name: str, tool_args: dict[str, Any]) -> list[str]:
     """Collect text values typed into form fields so rules can audit PII without CDP sniffing."""
     values: list[str] = []
-    if tool_name in ("browser_type", "browser_fill") and isinstance(tool_args.get("text"), str):
+    if tool_name in ("browser_type", "browser_fill", "browser_press_sequentially") and isinstance(
+        tool_args.get("text"), str
+    ):
         values.append(tool_args["text"])
     elif tool_name == "browser_fill_form" and isinstance(tool_args.get("fields"), list):
         for field in tool_args["fields"]:
