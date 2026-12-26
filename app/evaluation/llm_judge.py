@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic_ai import Agent
 
-from app.agent.models import Provider, build_pydantic_ai_model, resolve_api_key
+from app.agent.models import Provider, build_pydantic_ai_model, model_settings_for, resolve_api_key
 from app.schema.judge import JudgeVerdict
 from app.schema.models import LiveEvalCase, RunTrace
 
@@ -43,13 +43,13 @@ async def run_llm_judge(
     )
 
     try:
-        llm_model, _ = build_pydantic_ai_model(provider=provider, model=model, api_key=api_key)
+        llm_model, chosen_model = build_pydantic_ai_model(provider=provider, model=model, api_key=api_key)
         judge_agent: Agent[None, JudgeVerdict] = Agent(
             model=llm_model,
             output_type=JudgeVerdict,
             instructions=JUDGE_INSTRUCTIONS,
         )
-        result = await judge_agent.run(prompt)
+        result = await judge_agent.run(prompt, model_settings=model_settings_for(chosen_model))
         return result.output.model_dump()
     except Exception as exc:
         return {"error": str(exc)[:300]}

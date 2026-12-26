@@ -73,7 +73,7 @@ async def run_shopping_agent(
         usage_limits=UsageLimits(request_limit=max_steps),
     )
 
-    usage = result.usage()
+    usage = result.usage
     trace.token_usage = {
         "model": chosen_model,
         "prompt_tokens": int(usage.input_tokens or 0),

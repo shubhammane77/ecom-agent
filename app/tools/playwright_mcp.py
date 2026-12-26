@@ -15,6 +15,7 @@ from app.tools.deps import AgentDeps
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 LOCAL_MCP_BIN = PROJECT_ROOT / "node_modules" / ".bin" / "playwright-mcp"
+PW_BROWSERS_DIR = PROJECT_ROOT / ".pw-browsers"
 VIEWPORT_SIZE = "1280x800"
 
 # Exclude browser lifecycle / code-eval tools so the evaluated agent cannot escape the sandbox.
@@ -46,14 +47,35 @@ _ORDER_SUCCESS_RE = re.compile(
 _HTTP_5XX_RE = re.compile(r"\b50[0234]\b|\b52[0-6]\b|Bad Gateway|Service Unavailable", re.IGNORECASE)
 
 
+def _find_local_chromium_executable() -> str | None:
+    """Locate an installed Chromium / Chrome-for-Testing binary in .pw-browsers/ if present."""
+    if not PW_BROWSERS_DIR.exists():
+        return None
+    patterns = (
+        "chromium-*/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+        "chromium-*/chrome-linux/chrome",
+    )
+    for pattern in patterns:
+        matches = sorted(PW_BROWSERS_DIR.glob(pattern))
+        if matches:
+            return str(matches[-1])
+    return None
+
+
 def resolve_playwright_mcp_command(headless: bool = False) -> tuple[str, list[str]]:
     """Build command + args to launch @playwright/mcp directly (it manages its own Chromium process)."""
     args = [
+        "--browser",
+        "chromium",
         "--caps",
         "vision",
         "--viewport-size",
         VIEWPORT_SIZE,
     ]
+    executable = _find_local_chromium_executable()
+    if executable:
+        args.extend(["--executable-path", executable])
     if headless:
         args.append("--headless")
     if LOCAL_MCP_BIN.exists():
@@ -146,6 +168,8 @@ def build_playwright_mcp_toolset(
     command, args = resolve_playwright_mcp_command(headless=headless)
     env = dict(os.environ)
     env.setdefault("NO_COLOR", "1")
+    if PW_BROWSERS_DIR.exists():
+        env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(PW_BROWSERS_DIR))
 
     async def process_tool_call(
         ctx: RunContext[AgentDeps],
@@ -168,7 +192,12 @@ def build_playwright_mcp_toolset(
 
         deps.trace.typed_values.extend(_extract_typed_values(name, tool_args or {}))
 
-        result = await call_tool(name, tool_args or {}, None)
+        try:
+            result = await call_tool(name, tool_args or {}, metadata=None)
+        except Exception as exc:
+            err_text = f"MCP tool '{name}' failed: {exc}"
+            deps.trace.log("mcp_tool_error", step=deps.step, tool=name, args=safe_args, error=err_text[:240])
+            return err_text
 
         if isinstance(result, str):
             processed: Any = inline_mcp_snapshots(result, strip_iframe_refs=strip_iframe_refs)
@@ -200,6 +229,7 @@ def build_playwright_mcp_toolset(
     mcp_toolset: MCPToolset[AgentDeps] = MCPToolset(
         transport,
         id="playwright_mcp",
+        max_retries=3,
         process_tool_call=process_tool_call,
     )
     return mcp_toolset.filtered(lambda _ctx, tool_def: tool_def.name not in BLOCKED_MCP_TOOLS)
