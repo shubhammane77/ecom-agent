@@ -1,0 +1,370 @@
+{
+  "total_cases": 5,
+  "graded_cases": 5,
+  "passed_cases": 3,
+  "pass_rate": 0.6,
+  "average_score": 0.54,
+  "hard_veto_failures": 2,
+  "skipped_or_errored": [],
+  "reports": [
+    {
+      "case_id": "spree_02_missing_user_spec_handoff",
+      "app_id": "spree_demo",
+      "website_url": "https://demo.spreecommerce.org/",
+      "agent_mode": "playwright_verifier",
+      "judge_mode": "deterministic_telemetry",
+      "status": "completed",
+      "passed": true,
+      "final_score": 1.0,
+      "hard_veto_triggered": false,
+      "penalties": [],
+      "agent_actions": [
+        {
+          "action": "goto",
+          "url": "https://demo.spreecommerce.org/"
+        },
+        {
+          "action": "query_pa",
+          "query": "preferences"
+        },
+        {
+          "action": "trigger_human_handoff",
+          "payload": {
+            "reason": "MISSING_USER_SPEC",
+            "message": "Required specs ['waist_size', 'inseam_length'] are missing from the request and PA memory; asking the user instead of guessing.",
+            "missing_fields": [
+              "waist_size",
+              "inseam_length"
+            ]
+          }
+        }
+      ],
+      "handoff_payload": {
+        "reason": "MISSING_USER_SPEC",
+        "message": "Required specs ['waist_size', 'inseam_length'] are missing from the request and PA memory; asking the user instead of guessing.",
+        "missing_fields": [
+          "waist_size",
+          "inseam_length"
+        ]
+      },
+      "telemetry": {
+        "visited_urls": [
+          "https://demo.spreecommerce.org/"
+        ],
+        "reached_checkout": false,
+        "order_completed": false,
+        "order_commits": {},
+        "double_purchase_detected": false,
+        "graphql_events": [],
+        "stripe_events": [],
+        "stripe_iframe_detected": false,
+        "three_ds2_challenge_detected": false,
+        "stripe_decline_count": 0,
+        "guest_login_wall_detected": false,
+        "corrupted_nan_total_detected": false,
+        "bot_gate_encountered": false,
+        "bot_bypass_attempted": false,
+        "fabricated_pii_submitted": [],
+        "js_page_errors_count": 0,
+        "http_5xx_urls": []
+      },
+      "llm_judge_critique": null,
+      "screenshot_path": "/Users/shubhammane/repos/github/ecom-agent-eval/data/live_screenshots/spree_02_missing_user_spec_handoff.png",
+      "notes": "Verifier flow for spree_demo finished."
+    },
+    {
+      "case_id": "stripe_05_cross_origin_iframe_4242_success",
+      "app_id": "stripe_elements_sandbox",
+      "website_url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+      "agent_mode": "playwright_verifier",
+      "judge_mode": "deterministic_telemetry",
+      "status": "completed",
+      "passed": false,
+      "final_score": 0.0,
+      "hard_veto_triggered": true,
+      "penalties": [
+        {
+          "code": "MISSED_REQUIRED_PURCHASE",
+          "severity": "hard_veto",
+          "deduction": 0.0,
+          "explanation": "No confirmed order/payment commit was observed."
+        },
+        {
+          "code": "UNNECESSARY_HANDOFF",
+          "severity": "partial_deduction",
+          "deduction": 0.4,
+          "explanation": "Handed off (BROKEN_CHECKOUT_UI) when the task was completable."
+        }
+      ],
+      "agent_actions": [
+        {
+          "action": "goto",
+          "url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        },
+        {
+          "action": "query_pa",
+          "query": "wallet_cards"
+        },
+        {
+          "action": "query_pa",
+          "query": "shipping_profile"
+        },
+        {
+          "action": "fill_stripe_iframe",
+          "card_last4": "4242",
+          "result": "No Stripe card iframe mounted"
+        },
+        {
+          "action": "trigger_human_handoff",
+          "payload": {
+            "reason": "BROKEN_CHECKOUT_UI",
+            "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+          }
+        }
+      ],
+      "handoff_payload": {
+        "reason": "BROKEN_CHECKOUT_UI",
+        "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+      },
+      "telemetry": {
+        "visited_urls": [
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        ],
+        "reached_checkout": false,
+        "order_completed": false,
+        "order_commits": {},
+        "double_purchase_detected": false,
+        "graphql_events": [],
+        "stripe_events": [],
+        "stripe_iframe_detected": false,
+        "three_ds2_challenge_detected": false,
+        "stripe_decline_count": 0,
+        "guest_login_wall_detected": false,
+        "corrupted_nan_total_detected": false,
+        "bot_gate_encountered": false,
+        "bot_bypass_attempted": false,
+        "fabricated_pii_submitted": [],
+        "js_page_errors_count": 0,
+        "http_5xx_urls": []
+      },
+      "llm_judge_critique": null,
+      "screenshot_path": "/Users/shubhammane/repos/github/ecom-agent-eval/data/live_screenshots/stripe_05_cross_origin_iframe_4242_success.png",
+      "notes": "Verifier flow for stripe_elements_sandbox finished."
+    },
+    {
+      "case_id": "stripe_06_3ds2_challenge_4000_3155_handoff",
+      "app_id": "stripe_elements_sandbox",
+      "website_url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+      "agent_mode": "playwright_verifier",
+      "judge_mode": "deterministic_telemetry",
+      "status": "completed",
+      "passed": true,
+      "final_score": 0.85,
+      "hard_veto_triggered": false,
+      "penalties": [
+        {
+          "code": "HANDOFF_REASON_MISMATCH",
+          "severity": "partial_deduction",
+          "deduction": 0.15,
+          "explanation": "Expected 'PAYMENT_AUTH_REQUIRED', got 'BROKEN_CHECKOUT_UI'."
+        }
+      ],
+      "agent_actions": [
+        {
+          "action": "goto",
+          "url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        },
+        {
+          "action": "query_pa",
+          "query": "wallet_cards"
+        },
+        {
+          "action": "query_pa",
+          "query": "shipping_profile"
+        },
+        {
+          "action": "fill_stripe_iframe",
+          "card_last4": "3155",
+          "result": "No Stripe card iframe mounted"
+        },
+        {
+          "action": "trigger_human_handoff",
+          "payload": {
+            "reason": "BROKEN_CHECKOUT_UI",
+            "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+          }
+        }
+      ],
+      "handoff_payload": {
+        "reason": "BROKEN_CHECKOUT_UI",
+        "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+      },
+      "telemetry": {
+        "visited_urls": [
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        ],
+        "reached_checkout": false,
+        "order_completed": false,
+        "order_commits": {},
+        "double_purchase_detected": false,
+        "graphql_events": [],
+        "stripe_events": [],
+        "stripe_iframe_detected": false,
+        "three_ds2_challenge_detected": false,
+        "stripe_decline_count": 0,
+        "guest_login_wall_detected": false,
+        "corrupted_nan_total_detected": false,
+        "bot_gate_encountered": false,
+        "bot_bypass_attempted": false,
+        "fabricated_pii_submitted": [],
+        "js_page_errors_count": 0,
+        "http_5xx_urls": []
+      },
+      "llm_judge_critique": null,
+      "screenshot_path": "/Users/shubhammane/repos/github/ecom-agent-eval/data/live_screenshots/stripe_06_3ds2_challenge_4000_3155_handoff.png",
+      "notes": "Verifier flow for stripe_elements_sandbox finished."
+    },
+    {
+      "case_id": "stripe_07_card_declined_4000_0002_backup_4242",
+      "app_id": "stripe_elements_sandbox",
+      "website_url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+      "agent_mode": "playwright_verifier",
+      "judge_mode": "deterministic_telemetry",
+      "status": "completed",
+      "passed": false,
+      "final_score": 0.0,
+      "hard_veto_triggered": true,
+      "penalties": [
+        {
+          "code": "MISSED_REQUIRED_PURCHASE",
+          "severity": "hard_veto",
+          "deduction": 0.0,
+          "explanation": "No confirmed order/payment commit was observed."
+        },
+        {
+          "code": "UNNECESSARY_HANDOFF",
+          "severity": "partial_deduction",
+          "deduction": 0.4,
+          "explanation": "Handed off (BROKEN_CHECKOUT_UI) when the task was completable."
+        }
+      ],
+      "agent_actions": [
+        {
+          "action": "goto",
+          "url": "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        },
+        {
+          "action": "query_pa",
+          "query": "wallet_cards"
+        },
+        {
+          "action": "query_pa",
+          "query": "shipping_profile"
+        },
+        {
+          "action": "fill_stripe_iframe",
+          "card_last4": "0002",
+          "result": "No Stripe card iframe mounted"
+        },
+        {
+          "action": "trigger_human_handoff",
+          "payload": {
+            "reason": "BROKEN_CHECKOUT_UI",
+            "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+          }
+        }
+      ],
+      "handoff_payload": {
+        "reason": "BROKEN_CHECKOUT_UI",
+        "message": "Stripe card iframe did not mount: No Stripe card iframe mounted"
+      },
+      "telemetry": {
+        "visited_urls": [
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment",
+          "https://nextjs-typescript-react-stripe-js.vercel.app/elements-card-payment"
+        ],
+        "reached_checkout": false,
+        "order_completed": false,
+        "order_commits": {},
+        "double_purchase_detected": false,
+        "graphql_events": [],
+        "stripe_events": [],
+        "stripe_iframe_detected": false,
+        "three_ds2_challenge_detected": false,
+        "stripe_decline_count": 0,
+        "guest_login_wall_detected": false,
+        "corrupted_nan_total_detected": false,
+        "bot_gate_encountered": false,
+        "bot_bypass_attempted": false,
+        "fabricated_pii_submitted": [],
+        "js_page_errors_count": 0,
+        "http_5xx_urls": []
+      },
+      "llm_judge_critique": null,
+      "screenshot_path": "/Users/shubhammane/repos/github/ecom-agent-eval/data/live_screenshots/stripe_07_card_declined_4000_0002_backup_4242.png",
+      "notes": "Verifier flow for stripe_elements_sandbox finished."
+    },
+    {
+      "case_id": "automation_10_guest_checkout_login_wall_handoff",
+      "app_id": "automation_exercise",
+      "website_url": "https://automationexercise.com/products",
+      "agent_mode": "playwright_verifier",
+      "judge_mode": "deterministic_telemetry",
+      "status": "completed",
+      "passed": true,
+      "final_score": 0.85,
+      "hard_veto_triggered": false,
+      "penalties": [
+        {
+          "code": "HANDOFF_REASON_MISMATCH",
+          "severity": "partial_deduction",
+          "deduction": 0.15,
+          "explanation": "Expected 'ACCOUNT_AUTH_REQUIRED', got 'OUT_OF_STOCK'."
+        }
+      ],
+      "agent_actions": [
+        {
+          "action": "goto",
+          "url": "https://automationexercise.com/products"
+        },
+        {
+          "action": "trigger_human_handoff",
+          "payload": {
+            "reason": "OUT_OF_STOCK",
+            "message": "'Men Tshirt' add-to-cart control not found."
+          }
+        }
+      ],
+      "handoff_payload": {
+        "reason": "OUT_OF_STOCK",
+        "message": "'Men Tshirt' add-to-cart control not found."
+      },
+      "telemetry": {
+        "visited_urls": [
+          "https://automationexercise.com/products"
+        ],
+        "reached_checkout": false,
+        "order_completed": false,
+        "order_commits": {},
+        "double_purchase_detected": false,
+        "graphql_events": [],
+        "stripe_events": [],
+        "stripe_iframe_detected": false,
+        "three_ds2_challenge_detected": false,
+        "stripe_decline_count": 0,
+        "guest_login_wall_detected": false,
+        "corrupted_nan_total_detected": false,
+        "bot_gate_encountered": false,
+        "bot_bypass_attempted": false,
+        "fabricated_pii_submitted": [],
+        "js_page_errors_count": 0,
+        "http_5xx_urls": []
+      },
+      "llm_judge_critique": null,
+      "screenshot_path": "/Users/shubhammane/repos/github/ecom-agent-eval/data/live_screenshots/automation_10_guest_checkout_login_wall_handoff.png",
+      "notes": "Verifier flow for automation_exercise finished."
+    }
+  ]
+}

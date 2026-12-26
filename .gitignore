@@ -1,0 +1,10 @@
+.venv/
+.pw-browsers/
+node_modules/
+.playwright-mcp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/live_screenshots/
+.env
+.DS_Store

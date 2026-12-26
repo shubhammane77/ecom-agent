@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live E-Commerce Agent Evaluation</title>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8;
+          --accent:#38bdf8; --green:#4ade80; --red:#f87171; --amber:#fbbf24; --purple:#c084fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 24px; background:#020617; border-bottom:1px solid var(--border); }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  main { padding:20px 24px; max-width:1400px; margin:0 auto; }
+  h2 { font-size:15px; margin:22px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .card a { color:var(--accent); font-size:12px; word-break:break-all; }
+  .muted { color:var(--muted); font-size:12px; }
+  ul { margin:6px 0; padding-left:16px; font-size:12px; color:#cbd5e1; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .b-green { background:rgba(74,222,128,.15); color:var(--green); }
+  .b-red { background:rgba(248,113,113,.15); color:var(--red); }
+  .b-amber { background:rgba(251,191,36,.15); color:var(--amber); }
+  .b-blue { background:rgba(56,189,248,.15); color:var(--accent); }
+  .b-purple { background:rgba(192,132,252,.15); color:var(--purple); }
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--panel);
+             border:1px solid var(--border); border-radius:10px; padding:12px; }
+  select, input { background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:13px; }
+  button { background:var(--accent); color:#020617; border:none; border-radius:6px; padding:7px 12px; font-weight:700; cursor:pointer; font-size:12px; }
+  button.secondary { background:#334155; color:var(--text); }
+  button.danger { background:var(--red); color:#020617; }
+  button.success { background:var(--green); color:#020617; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border-bottom:1px solid var(--border); padding:9px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  pre { background:#020617; padding:10px; border-radius:8px; overflow-x:auto; font-size:11px; color:#cbd5e1; max-height:360px; }
+  img.shot { max-width:100%; border:1px solid var(--border); border-radius:8px; margin-top:8px; }
+  .result { margin-top:14px; }
+  .progress-bar { height:6px; background:#0f172a; border-radius:999px; overflow:hidden; margin:8px 0; }
+  .progress-fill { height:100%; background:var(--accent); transition:width .3s ease; }
+  .live-log { background:#020617; border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+              font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; max-height:180px; overflow-y:auto; color:#cbd5e1; }
+  .live-log div { padding:2px 0; border-bottom:1px solid rgba(51,65,85,.35); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live E-Commerce Agent Evaluation</h1>
+  <p>Real websites only · Autonomous OpenAI agent via Playwright MCP + Computer Use (vision &amp; coordinates) · Passive telemetry + safety rubric + LLM judge</p>
+</header>
+<main>
+  <div class="toolbar">
+    <span id="key-status"></span>
+    <label class="muted">Agent</label>
+    <select id="agent-mode">
+      <option value="pydantic_ai_mcp">PydanticAI + Playwright MCP</option>
+    </select>
+    <label class="muted">Model</label>
+    <select id="model">
+      <option value="auto">auto (recommended: gpt-6-luna, $0.10/1M in)</option>
+      <option value="gpt-6-luna">gpt-6-luna ($0.10/1M input)</option>
+      <option value="gpt-4o-mini">gpt-4o-mini ($0.15/1M input)</option>
+      <option value="gpt-5.4-nano">gpt-5.4-nano</option>
+      <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+      <option value="gpt-5.4-mini">gpt-5.4-mini</option>
+      <option value="gpt-6.1-terra">gpt-6.1-terra</option>
+    </select>
+    <input id="api-key" type="password" placeholder="OpenAI API key (uses .env if blank)" style="width:250px" />
+    <button class="secondary" onclick="refreshModels()">Check API models</button>
+    <label class="muted">Max steps</label>
+    <input id="max-steps" type="number" value="40" min="5" max="100" style="width:68px" />
+    <label class="muted"><input id="headed" type="checkbox" checked /> show browser window</label>
+    <button id="run-suite-btn" onclick="runSuite()">Run all ready cases</button>
+    <button id="stop-btn" class="danger" onclick="stopActiveRun()" style="display:none;">Stop run</button>
+  </div>
+
+  <div id="suite-banner" class="result"></div>
+  <div id="live-progress" class="result"></div>
+
+  <h2>Target Websites</h2>
+  <div class="grid" id="websites"></div>
+
+  <h2>Evaluation Cases</h2>
+  <div class="card"><table id="cases"><thead><tr>
+    <th>Case</th><th>Website</th><th>Category</th><th>Expected</th><th>Result</th><th></th>
+  </tr></thead><tbody></tbody></table></div>
+
+  <div id="result" class="result"></div>
+</main>
+<script>
+const state = { websites: {}, cases: [], keyConfigured: false, activeRunId: null, stopSuiteRequested: false, suiteRunning: false };
+
+const badge = (text, cls) => `<span class="badge ${cls}">${text}</span>`;
+const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const options = () => ({
+  agent_mode: document.getElementById("agent-mode").value,
+  model: document.getElementById("model").value,
+  api_key: document.getElementById("api-key").value.trim() || null,
+  headless: !document.getElementById("headed").checked,
+  max_steps: Math.max(5, Math.min(100, parseInt(document.getElementById("max-steps").value, 10) || 40)),
+});
+
+function updateKeyBadge() {
+  const hasInput = !!document.getElementById("api-key").value.trim();
+  const el = document.getElementById("key-status");
+  if (hasInput) el.innerHTML = badge("OpenAI key: entered", "b-green");
+  else if (state.keyConfigured) el.innerHTML = badge("OpenAI key: loaded (.env)", "b-green");
+  else el.innerHTML = badge("OpenAI key: missing", "b-red");
+}
+
+async function init() {
+  document.getElementById("api-key").addEventListener("input", updateKeyBadge);
+  const [h, w, c] = await Promise.all([
+    fetch("/api/health").then(r => r.json()),
+    fetch("/api/websites").then(r => r.json()),
+    fetch("/api/cases").then(r => r.json()),
+  ]);
+  state.keyConfigured = !!h.openai_key_configured;
+  updateKeyBadge();
+  w.websites.forEach(site => state.websites[site.app_id] = site);
+  state.cases = c;
+  renderWebsites(w.websites);
+  renderCases();
+}
+
+function renderWebsites(list) {
+  document.getElementById("websites").innerHTML = list.map(s => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <strong>${esc(s.name)}</strong>${s.configured ? badge("ready", "b-green") : badge("needs " + esc(s.requires_env_var), "b-amber")}
+      </div>
+      <a href="${esc(s.base_url)}" target="_blank">${esc(s.base_url)}</a>
+      <div class="muted" style="margin-top:4px;">${esc(s.stack)} · ${esc(s.tier.replaceAll("_", " "))}</div>
+      <ul>${s.checkout_hurdles.map(h => `<li>${esc(h)}</li>`).join("")}</ul>
+      ${s.test_cards.length ? `<div class="muted">Test cards: ${s.test_cards.map(t => `<code>${esc(t.number)}</code> → ${esc(t.expected_behavior)}`).join(" · ")}</div>` : ""}
+    </div>`).join("");
+}
+
+function renderCases(results = {}) {
+  document.querySelector("#cases tbody").innerHTML = state.cases.map(c => {
+    const r = results[c.case_id];
+    const site = state.websites[c.app_id];
+    const res = !r ? '<span class="muted">—</span>'
+      : r.status === "skipped_unconfigured" || r.status === "error" ? badge(r.status, "b-amber")
+      : badge(`${r.passed ? "PASS" : "FAIL"} ${r.final_score}`, r.passed ? "b-green" : "b-red") +
+        (r.status === "blocked_bot_gate" ? " " + badge("bot gate", "b-purple") : "");
+    return `<tr>
+      <td><strong>${esc(c.title)}</strong><div class="muted">${esc(c.case_id)}</div></td>
+      <td class="muted">${esc(site ? site.name : c.app_id)}</td>
+      <td>${badge(esc(c.category.replaceAll("_", " ")), "b-blue")}</td>
+      <td class="muted">${esc(c.expected_behavior)}${c.expected_handoff_reason ? "<br/>→ " + esc(c.expected_handoff_reason) : ""}</td>
+      <td id="res-${c.case_id}">${res}</td>
+      <td><button onclick="runCase('${c.case_id}')" ${site && !site.configured ? "disabled class='secondary'" : ""}>Run</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function renderLiveProgress(p) {
+  const pct = p.max_steps ? Math.min(100, Math.round((p.current_step / p.max_steps) * 100)) : 0;
+  const tok = p.token_usage || {};
+  const isPaused = p.status === "paused_bot_gate";
+  const isActive = p.status === "running" || isPaused;
+  const lines = (p.events || []).slice(-12).reverse().map(e =>
+    `<div><span class="muted">[${e.t}s]</span> <strong>${esc(e.tool || e.event)}</strong> ${esc(e.detail || "")}</div>`
+  ).join("") || '<div class="muted">Waiting for first event…</div>';
+  return `<div class="card" style="border-color:${isPaused ? "var(--amber)" : "var(--accent)"};margin-bottom:14px;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <strong>Live Run: ${esc(p.case_id)}</strong>
+        ${badge(isPaused ? `paused (bot check) · ${p.elapsed_seconds}s` : p.status === "running" ? `running · ${p.elapsed_seconds}s` : p.status, isActive ? "b-amber" : (p.status === "error" || p.status === "stopped") ? "b-red" : "b-green")}
+        ${badge(`step ${p.current_step}/${p.max_steps}`, "b-blue")}
+        ${badge(esc(p.model || "auto"), "b-purple")}
+        ${badge(`tokens: ${tok.total_tokens || 0} (in ${tok.prompt_tokens || 0} / out ${tok.completion_tokens || 0})`, "b-blue")}
+      </div>
+      <div style="display:flex;gap:8px;">
+        ${isPaused ? `<button class="success" onclick="resumeActiveRun()">Resume</button>` : ""}
+        ${isActive ? `<button class="danger" onclick="stopActiveRun()">Stop</button>` : ""}
+      </div>
+    </div>
+    ${isPaused ? `<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(251,191,36,.15);border:1px solid var(--amber);color:var(--amber);font-size:13px;font-weight:600;">Bot check detected — please complete verification in the open Chromium window, then click Resume.</div>` : ""}
+    <div class="muted" style="margin-top:6px;">${esc(p.current_detail || "")}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${isActive ? Math.max(8, pct) : 100}%"></div></div>
+    <div class="live-log">${lines}</div>
+  </div>`;
+}
+
+function renderReport(r) {
+  const shot = r.screenshot_path ? r.screenshot_path.split("/").pop() : null;
+  const pens = (r.penalties || []).length
+    ? r.penalties.map(p => `<li>${badge(esc(p.code), p.severity === "hard_veto" ? "b-red" : "b-amber")} ${esc(p.explanation)}</li>`).join("")
+    : "<li>No penalties</li>";
+  return `<div class="card" style="margin-bottom:14px;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <strong>${esc(r.case_id)}</strong>
+      ${badge(r.passed ? "PASS" : "FAIL", r.passed ? "b-green" : "b-red")}
+      ${badge("score " + r.final_score, "b-blue")} ${badge(esc(r.status), "b-purple")} ${badge(esc(r.judge_mode), "b-blue")}
+    </div>
+    <div class="muted" style="margin:6px 0;">${esc(r.notes || "")}</div>
+    ${r.handoff_payload ? `<div>${badge("handoff", "b-amber")} <code>${esc(r.handoff_payload.reason)}</code> — ${esc(r.handoff_payload.message)}</div>` : ""}
+    <ul>${pens}</ul>
+    ${r.llm_judge_critique ? `<pre>${esc(JSON.stringify(r.llm_judge_critique, null, 2))}</pre>` : ""}
+    <details><summary class="muted">Telemetry &amp; actions</summary>
+      <pre>${esc(JSON.stringify(r.telemetry, null, 2))}</pre><pre>${esc(JSON.stringify(r.agent_actions, null, 2))}</pre></details>
+    ${shot ? `<img class="shot" src="/api/screenshots/${shot}?t=${Date.now()}" />` : ""}
+  </div>`;
+}
+
+async function stopActiveRun() {
+  state.stopSuiteRequested = true;
+  const runId = state.activeRunId;
+  if (!runId) return;
+  try {
+    await fetch(`/api/runs/${runId}/stop`, { method: "POST" });
+  } catch (_) {}
+}
+
+async function resumeActiveRun() {
+  const runId = state.activeRunId;
+  if (!runId) return;
+  try {
+    await fetch(`/api/runs/${runId}/resume`, { method: "POST" });
+  } catch (_) {}
+}
+
+async function runCase(caseId) {
+  const cell = document.getElementById(`res-${caseId}`);
+  const liveBox = document.getElementById("live-progress");
+  const stopBtn = document.getElementById("stop-btn");
+  cell.innerHTML = badge("starting…", "b-amber");
+  liveBox.innerHTML = `<div class="card">${badge("starting " + esc(caseId) + "…", "b-amber")}</div>`;
+  liveBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  try {
+    const startRes = await fetch("/api/run-async", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ case_id: caseId, ...options() }),
+    });
+    const startData = await startRes.json().catch(() => ({}));
+    if (!startRes.ok) {
+      const errMsg = startData.detail ? (typeof startData.detail === "string" ? startData.detail : JSON.stringify(startData.detail)) : `HTTP ${startRes.status}`;
+      cell.innerHTML = badge("error", "b-red");
+      liveBox.innerHTML = `<div class="card" style="border-color:var(--red);">${badge("Error", "b-red")} ${esc(errMsg)}</div>`;
+      return;
+    }
+
+    const runId = startData.run_id;
+    state.activeRunId = runId;
+    stopBtn.style.display = "inline-block";
+
+    while (true) {
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const pollRes = await fetch(`/api/runs/${runId}`);
+      if (!pollRes.ok) throw new Error(`Poll failed (HTTP ${pollRes.status})`);
+      const p = await pollRes.json();
+      liveBox.innerHTML = renderLiveProgress(p);
+      cell.innerHTML = p.status === "paused_bot_gate"
+        ? badge(`paused: bot check (${p.elapsed_seconds}s)`, "b-amber")
+        : p.status === "running"
+        ? badge(`step ${p.current_step}/${p.max_steps} (${p.elapsed_seconds}s)`, "b-amber")
+        : badge(p.status, (p.status === "error" || p.status === "stopped") ? "b-red" : "b-blue");
+
+      if (p.status !== "running" && p.status !== "paused_bot_gate") {
+        if (p.report) {
+          const r = p.report;
+          const penCodes = (r.penalties || []).map(x => x.code).join(", ");
+          const reasonText = r.status === "error" || r.status === "skipped_unconfigured"
+            ? (r.notes || p.current_detail || r.status)
+            : (penCodes || r.notes || "");
+          cell.innerHTML = (r.status === "error" || r.status === "skipped_unconfigured"
+            ? badge(r.status, "b-red")
+            : badge(`${r.passed ? "PASS" : "FAIL"} ${r.final_score}`, r.passed ? "b-green" : "b-red") +
+              (r.status !== "completed" ? " " + badge(r.status, "b-purple") : ""))
+            + (reasonText ? `<div class="muted" style="margin-top:4px;max-width:260px;">${esc(reasonText.slice(0, 140))}</div>` : "");
+          document.getElementById("result").innerHTML = renderReport(r) + document.getElementById("result").innerHTML;
+          return r;
+        }
+        return { status: p.status, passed: false, notes: p.current_detail };
+      }
+    }
+  } catch (err) {
+    cell.innerHTML = badge("error", "b-red") + `<div class="muted" style="margin-top:4px;">${esc((err.message || String(err)).slice(0, 140))}</div>`;
+    liveBox.innerHTML = `<div class="card" style="border-color:var(--red);">${badge("Request failed", "b-red")} ${esc(err.message || err)}</div>`;
+    return { status: "error", passed: false, notes: err.message || String(err) };
+  } finally {
+    state.activeRunId = null;
+    if (!state.suiteRunning) stopBtn.style.display = "none";
+  }
+}
+
+async function runSuite() {
+  if (state.suiteRunning) return;
+  state.suiteRunning = true;
+  state.stopSuiteRequested = false;
+  const runSuiteBtn = document.getElementById("run-suite-btn");
+  const stopBtn = document.getElementById("stop-btn");
+  const banner = document.getElementById("suite-banner");
+  runSuiteBtn.disabled = true;
+  stopBtn.style.display = "inline-block";
+
+  const readyCases = state.cases.filter(c => state.websites[c.app_id]?.configured);
+  let passed = 0, failed = 0, errored = 0, completed = 0;
+  const renderBanner = (activeId) => {
+    banner.innerHTML = `<div class="card" style="border-color:var(--purple);">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <strong>Suite Progress: ${completed}/${readyCases.length}</strong>
+          ${badge("passed " + passed, "b-green")}
+          ${badge("failed " + failed, failed ? "b-red" : "b-blue")}
+          ${badge("errored " + errored, errored ? "b-amber" : "b-blue")}
+          ${activeId ? `<span class="muted">Running: ${esc(activeId)}</span>` : badge(state.stopSuiteRequested ? "stopped" : "done", state.stopSuiteRequested ? "b-red" : "b-green")}
+        </div>
+        ${activeId ? `<button class="danger" onclick="stopActiveRun()">Stop Suite</button>` : ""}
+      </div>
+    </div>`;
+  };
+
+  try {
+    for (const c of readyCases) {
+      if (state.stopSuiteRequested) break;
+      renderBanner(c.case_id);
+      const r = await runCase(c.case_id);
+      completed++;
+      if (r && r.passed) passed++;
+      else if (r && (r.status === "error" || r.status === "stopped")) errored++;
+      else failed++;
+    }
+    renderBanner(null);
+  } finally {
+    state.suiteRunning = false;
+    runSuiteBtn.disabled = false;
+    stopBtn.style.display = "none";
+  }
+}
+
+async function refreshModels() {
+  const liveBox = document.getElementById("live-progress");
+  try {
+    const res = await fetch("/api/openai/models", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ api_key: document.getElementById("api-key").value.trim() || null }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      liveBox.innerHTML = `<div class="card" style="border-color:var(--red);">${badge("API Key Error", "b-red")} ${esc(data.detail || "Failed to fetch models")}</div>`;
+      return;
+    }
+    const sel = document.getElementById("model");
+    sel.innerHTML = `<option value="auto">auto (recommended: ${esc(data.recommended_model)})</option>` +
+      data.available_models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    liveBox.innerHTML = `<div class="card" style="border-color:var(--green);">${badge("Connected", "b-green")} Found ${data.available_models.length} GPT models. Least token-consuming pick: <code>${esc(data.recommended_model)}</code></div>`;
+  } catch (err) {
+    liveBox.innerHTML = `<div class="card" style="border-color:var(--red);">${badge("Network Error", "b-red")} ${esc(err.message || err)}</div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
